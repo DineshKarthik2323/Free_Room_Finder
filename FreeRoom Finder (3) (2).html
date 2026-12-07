@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FreeRoom Finder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f4f6f9;--surface:#fff;--ink:#14213d;--muted:#5d6b82;--line:#dde3ec;--navy:#14284b;--teal:#0f9d8f;--tealsoft:#e1f5f2;--free:#188a4b;--freesoft:#e3f5ea;--occ:#c0392b;--occsoft:#fbe9e7;--r:14px;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1626;--surface:#16223a;--ink:#e8edf6;--muted:#9aa8c2;--line:#27355a;--navy:#0b1731;--tealsoft:#0f3a3a;--freesoft:#123826;--occsoft:#40211f;--free:#4cd08a;--occ:#ff7a6b;--teal:#2fc8b8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1626;--surface:#16223a;--ink:#e8edf6;--muted:#9aa8c2;--line:#27355a;--navy:#0b1731;--tealsoft:#0f3a3a;--freesoft:#123826;--occsoft:#40211f;--free:#4cd08a;--occ:#ff7a6b;--teal:#2fc8b8;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:-.01em}
+.logo svg{width:34px;height:34px}
+.clock{margin-left:auto;text-align:right;font-size:.85rem;opacity:.9}.clock b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:#cdd8ee;padding:10px 16px;border-bottom:3px solid transparent;cursor:pointer;font-weight:600}
+nav button[aria-selected=true]{color:#fff;border-color:var(--teal)}
+nav .theme{margin-left:auto;font-size:.8rem}
+main{padding:20px 0 60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat b{font-size:2rem;font-weight:800;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.stat.f b{color:var(--free)}.stat.o b{color:var(--occ)}
+.sim{display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center;margin-bottom:14px}
+.sim h2{margin:0;font-size:1.05rem}
+.simtime{font-size:2.2rem;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums;text-align:right}
+.sim .row{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=range]{width:100%;accent-color:var(--teal);height:28px}
+.ticks{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:-8px}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover{background:#1d3a6b}.btn.alt{background:var(--tealsoft);color:var(--teal)}.btn.danger{background:var(--occsoft);color:var(--occ)}
+.btn.sm{padding:5px 10px;font-size:.8rem}
+.btn:focus-visible,input:focus-visible,select:focus-visible,nav button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.field,select,input[type=text],input[type=number],input[type=search]{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+.filters{display:grid;grid-template-columns:2fr repeat(5,1fr);gap:10px;margin-bottom:12px}
+.filters label{font-size:.75rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.count{margin:6px 0 12px;color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--free);border-radius:var(--r);padding:14px 16px;cursor:pointer;text-align:left;display:block;width:100%;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,40,75,.12)}
+.card.occ{border-left-color:var(--occ)}
+.card h3{margin:0;font-size:1.4rem;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:.7rem;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--freesoft);color:var(--free);white-space:nowrap}
+.occ .pill{background:var(--occsoft);color:var(--occ)}
+.loc{color:var(--muted);font-size:.85rem;margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.chip{font-size:.72rem;background:var(--tealsoft);color:var(--teal);padding:3px 8px;border-radius:8px;font-weight:600}
+.bar{height:7px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--teal)}
+.seats{font-size:.82rem;display:flex;justify-content:space-between}
+.when{margin-top:10px;font-size:.88rem;border-top:1px solid var(--line);padding-top:9px}.when b{color:var(--ink)}.when small{color:var(--muted);display:block}
+.empty{text-align:center;padding:44px 16px;color:var(--muted)}.empty h3{color:var(--ink);margin:0 0 6px}
+dialog{border:0;border-radius:var(--r);padding:0;max-width:560px;width:calc(100% - 24px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(10,20,40,.55)}
+.dlg{padding:20px}.dlg h2{margin:0}.dlg .x{float:right}
+.tl{position:relative;height:30px;background:var(--freesoft);border-radius:8px;margin:12px 0 4px;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0;background:var(--occ);opacity:.85}
+.tl u{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--navy);z-index:2}
+.sched{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem}.sched li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.sched li.now{font-weight:800;color:var(--occ)}
+.admin h2{margin:0 0 4px}.hint{color:var(--muted);font-size:.85rem}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.tw{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.84rem;min-width:720px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{background:var(--bg);color:var(--muted);font-weight:600;position:sticky;top:0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.form label{font-size:.75rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.msg{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--tealsoft);color:var(--ink);font-size:.88rem}.msg.err{background:var(--occsoft)}
+.hide{display:none!important}
+@media(max-width:860px){.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.stats{gap:8px}.stat b{font-size:1.5rem}.simtime{font-size:1.7rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top">
+<div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0f9d8f"/><path d="M11 31V12h12a5 5 0 0 1 0 10H11M23 22l6 9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FreeRoom Finder</div>
+<div class="clock"><span id="date"></span><b id="live"></b></div>
+</div>
+<nav role="tablist"><button role="tab" aria-selected="true" data-tab="find">Find rooms</button><button role="tab" aria-selected="false" data-tab="admin">Timetable admin</button><button class="theme" id="theme" aria-label="Toggle dark mode">Dark mode</button></nav>
+</div></header>
+
+<main class="wrap">
+<section id="find">
+<div class="stats">
+<div class="stat"><b id="sTotal">0</b><span>Total rooms</span></div>
+<div class="stat f"><b id="sFree">0</b><span>Free at selected time</span></div>
+<div class="stat o"><b id="sOcc">0</b><span>Occupied at selected time</span></div>
+</div>
+<div class="panel sim">
+<h2>Time simulator <span class="hint" id="simLabel"></span></h2>
+<div class="simtime" id="simTime">9:00 AM</div>
+<input type="range" id="slider" min="495" max="965" step="5" value="495" aria-label="Selected time">
+<div class="ticks"><span>8:15 AM</span><span>10 AM</span><span>12 PM</span><span>2 PM</span><span>4 PM</span></div>
+<div class="row"><label class="hint">Day <select id="day"></select></label><button class="btn alt" id="nowBtn">Use current time</button><span class="hint">Slide to check availability in advance.</span></div>
+</div>
+<div class="filters panel" style="padding:12px">
+<label>Search room number<input type="search" id="q" placeholder="e.g. VPTF-11 or NB106"></label>
+<label>Block<select id="fB"></select></label>
+<label>Floor<select id="fF"></select></label>
+<label>Room type<select id="fT"></select></label>
+<label>Min. available seats<input type="number" id="fS" min="0" step="5" value="0"></label>
+<label>Show<select id="fSt"><option value="all">All rooms</option><option value="free" selected>Free only</option><option value="occ">Occupied only</option></select></label>
+</div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+<div class="empty hide" id="empty"><h3>No rooms match</h3><p id="emptyMsg"></p><button class="btn alt" id="reset">Clear filters</button></div>
+</section>
+
+<section id="admin" class="hide">
+<div class="panel admin" id="gate">
+<h2>Administrator access</h2><p class="hint">Enter the admin PIN to manage the timetable. Demo PIN: 1234</p>
+<div class="toolbar"><input type="text" id="pin" placeholder="PIN" inputmode="numeric" autocomplete="off"><button class="btn" id="unlock">Unlock</button></div><div class="msg err hide" id="gateErr">Incorrect PIN. Try again.</div>
+</div>
+<div class="panel admin hide" id="manage">
+<h2>Timetable management</h2><p class="hint">Upload a CSV with columns: room, building, floor, type, capacity, facilities, day, start, end, class, enrolled (times as HH:MM, facilities separated by |).</p>
+<div class="toolbar"><input type="file" id="file" accept=".csv"><button class="btn alt" id="dl">Download current CSV</button><button class="btn danger" id="resetData">Restore sample data</button></div>
+<div class="msg hide" id="adminMsg"></div>
+<div class="toolbar"><label class="hint">View room <select id="aRoom"></select></label><label class="hint">Day <select id="aDay"></select></label><span class="hint" id="aCount"></span></div>
+<div class="tw" style="max-height:340px"><table><thead><tr><th>Room</th><th>Day</th><th>Time</th><th>Class</th><th>Enrolled</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+<h3 id="formTitle" style="margin:18px 0 0">Add a schedule</h3>
+<div class="form" id="form">
+<label>Room<input type="text" id="mRoom" list="roomList" placeholder="VPTF-11"></label><datalist id="roomList"></datalist>
+<label>Block<input type="text" id="mBld" placeholder="P Block"></label>
+<label>Floor (0 = ground)<input type="number" id="mFloor" min="0" max="6" value="1"></label>
+<label>Type<select id="mType"><option>Classroom</option><option>Laboratory</option><option>Seminar Hall</option></select></label>
+<label>Capacity<input type="number" id="mCap" min="1" value="60"></label>
+<label>Facilities<input type="text" id="mFac" placeholder="Projector|AC"></label>
+<label>Day<select id="mDay"></select></label>
+<label>Start<input type="text" id="mS" placeholder="08:15"></label>
+<label>End<input type="text" id="mE" placeholder="09:05"></label>
+<label>Class name<input type="text" id="mCls"></label>
+<label>Enrolled<input type="number" id="mEnr" min="0" value="40"></label>
+</div>
+<div class="toolbar"><button class="btn" id="save">Add schedule</button><button class="btn alt hide" id="cancel">Cancel edit</button></div>
+</div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const OPEN=495,CLOSE=965;
+const $=s=>document.querySelector(s);
+const fmt=m=>{const h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
+const dur=m=>{const h=Math.floor(m/60),mm=m%60;return(h?h+'h ':'')+(mm?mm+'m':h?'':'0m')};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const toMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec((s||'').trim());return m?+m[1]*60+ +m[2]:NaN};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample data ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const DATA=`room,building,floor,type,capacity,facilities,day,start,end,class,enrolled
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Friday,12:40,14:20,EG Lab · Sec 35,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Friday,14:20,16:00,EG Lab · Sec 48,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,10:05,11:45,EG · Sec 41,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,10:10,11:50,EG Lab · Sec 45,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,12:40,14:20,EG Lab · Sec 47,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,14:20,16:00,EG Lab · Sec 35,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,08:15,09:55,EG Lab · Sec 26,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,10:10,11:50,EG Lab · Sec 37,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,12:40,14:20,EG Lab · Sec 33,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Thursday,08:15,09:55,EG Lab · Sec 46,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Thursday,10:10,11:50,EG Lab · Sec 26,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Tuesday,08:15,09:55,EG Lab · Sec 37,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Tuesday,12:40,14:20,EG Lab · Sec 48,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Tuesday,14:20,16:00,EG Lab · Sec 47,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Wednesday,08:15,09:55,EG · Sec 41,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Wednesday,10:10,11:50,EG Lab · Sec 45,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Wednesday,12:40,14:20,EG Lab · Sec 46,60
+NB106,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Wednesday,14:20,16:00,EG Lab · Sec 33,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Friday,08:15,09:55,EG Lab · Sec 44,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Friday,10:10,11:50,EG Lab · Sec 50,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,10:10,11:50,EG Lab · Sec 42,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,12:40,14:20,EG Lab · Sec 50,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Monday,14:20,16:00,EG Lab · Sec 41,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,08:15,09:55,EG Lab · Sec 36,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,10:10,11:50,EG Lab · Sec 40,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,12:40,14:20,EG Lab · Sec 42,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Saturday,14:20,16:00,EG Lab · Sec 39,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Thursday,08:15,09:55,EG Lab · Sec 38,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Thursday,08:15,09:55,EG · Sec Photo-1,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Thursday,10:10,11:50,EG Lab · Sec 36,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Thursday,12:40,14:20,EG Lab · Sec 40,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Tuesday,10:10,11:50,EG Lab · Sec 44,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Tuesday,14:20,16:00,EG Lab · Sec 38,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Wednesday,08:15,09:55,EG Lab · Sec 39,60
+NB107,N Block,1,Drawing Hall,80,Drawing Boards|Whiteboard,Wednesday,10:10,11:50,EG Lab · Sec 41,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Monday,10:10,11:50,DIY · Sec 48,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Monday,12:40,13:30,EC · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Monday,13:30,14:20,TEC · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Monday,14:20,15:10,DTEO · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Monday,15:10,16:00,IKS · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Saturday,08:15,09:05,TEC · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Saturday,09:05,09:55,DTEO · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,EM · Sec 48,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,PC · Sec 46,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Tuesday,12:40,13:30,TEC · Sec 46,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,LA · Sec 46,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Wednesday,08:15,09:05,TEC · Sec 42,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Wednesday,09:05,09:55,PC · Sec 42,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Wednesday,10:10,11:00,LA · Sec 42,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Wednesday,11:00,11:50,PC · Sec 47,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Wednesday,14:20,15:10,LA · Sec 45,60
+NB115,N Block,1,Classroom,70,Whiteboard|Projector,Wednesday,15:10,16:00,TEC · Sec 45,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Friday,14:20,15:10,MS · Sec 35,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Monday,11:00,11:50,TEC · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Monday,12:40,13:30,MS · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Monday,13:30,14:20,LA · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Monday,14:20,15:10,EC · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Monday,15:10,16:00,PCT · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,PC · Sec 44,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,LA · Sec 44,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,14:20,15:10,LA · Sec 46,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,15:10,16:00,EC · Sec 46,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,08:15,09:05,TEC · Sec 44,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,09:05,09:55,LA · Sec 44,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,EC · Sec 44,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,12:40,13:30,MS · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,13:30,14:20,LA · Sec 29,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,EC · Sec 44,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,12:40,13:30,IKS · Sec 28,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,13:30,14:20,EC · Sec 28,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,14:20,15:10,PCT · Sec 28,60
+NB201,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,15:10,16:00,MS · Sec 28,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Friday,10:10,11:00,LA · Sec 45,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Friday,11:00,11:50,EC · Sec 45,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Friday,13:30,14:20,LA · Sec 46,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Friday,14:20,15:10,IKS · Sec 46,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Monday,12:40,13:30,LA · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Monday,13:30,14:20,MS · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,LA · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,PCT · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,12:40,13:30,EC · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,TEC · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,14:20,15:10,MS · Sec 26,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,09:05,09:55,LA · Sec 30,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,10:10,11:00,TEC · Sec 30,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,12:40,13:30,MS · Sec 34,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,13:30,14:20,LA · Sec 34,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,14:20,15:10,TEC · Sec 34,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,12:40,13:30,LA · Sec 31,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,IKS · Sec 31,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,LA · Sec 45,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,12:40,13:30,LA · Sec 29,60
+NB202,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,13:30,14:20,TEC · Sec 29,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Friday,08:15,09:55,DIY · Sec 49,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Friday,10:10,11:00,EM · Sec 49,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Monday,10:10,11:00,EC · Sec 46,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Monday,11:00,11:50,PC · Sec 46,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,08:15,09:55,DIY · Sec 47,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,14:20,15:10,MS · Sec 28,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Saturday,15:10,16:00,TEC · Sec 42,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,08:15,09:05,EC · Sec 47,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,09:05,09:55,EM · Sec 47,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,10:10,11:00,PC · Sec 42,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,DTEO · Sec 42,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Thursday,15:10,16:00,EM · Sec 50,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,10:10,11:00,EM · Sec 48,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,11:00,11:50,PC · Sec 48,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,TEC · Sec 48,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,09:05,09:55,TEC · Sec 48,60
+NB203,N Block,2,Classroom,70,Whiteboard|Projector,Wednesday,11:00,11:50,EM · Sec 48,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Friday,10:10,11:50,EG Lab · Sec 34,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Friday,14:20,16:00,EG Lab · Sec 31,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Monday,10:10,11:50,EG Lab · Sec 31,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Monday,12:40,14:20,EG Lab · Sec 30,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Monday,14:20,16:00,EG Lab · Sec 34,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Saturday,08:15,09:55,EG Lab · Sec 28,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Saturday,10:10,11:50,EG Lab · Sec 32,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Saturday,12:40,14:20,EG Lab · Sec 27,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Saturday,14:20,16:00,EG Lab · Sec 29,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Thursday,12:40,14:20,EG Lab · Sec 43,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Thursday,14:20,16:00,EG Lab · Sec 49,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Tuesday,08:15,09:55,EG Lab · Sec 43,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Tuesday,10:10,11:50,EG Lab · Sec 29,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Tuesday,12:40,14:20,EG Lab · Sec 30,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Tuesday,14:20,16:00,EG Lab · Sec 28,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Wednesday,08:15,09:55,EG Lab · Sec 49,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Wednesday,10:10,11:50,EG Lab · Sec 32,60
+Sravanthi Seminar Hall,H Block,3,Seminar Hall,200,Projector|Sound System|AC,Wednesday,14:20,16:00,EG Lab · Sec 27,60
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Friday,08:15,09:55,EC LAB · Sec 33,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Friday,10:10,11:50,EC LAB · Sec 28,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Friday,14:20,16:00,EC LAB · Sec 40,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Monday,10:10,11:50,EC LAB · Sec 41,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Monday,14:20,16:00,EC LAB · Sec 32,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Saturday,08:15,09:55,EC LAB · Sec 44,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Thursday,08:15,09:55,EC LAB · Sec 42,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Thursday,10:10,11:50,EC LAB · Sec 35,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Thursday,14:20,16:00,EC LAB · Sec 26,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Tuesday,08:15,09:55,EC LAB · Sec 38,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Tuesday,10:10,11:50,EC LAB · Sec 31,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Wednesday,08:15,09:55,EC LAB · Sec 45,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Wednesday,10:10,11:50,EC LAB · Sec 39,30
+VBFF-01,A Block,1,Laboratory,40,Lab Benches|Fume Hood,Wednesday,12:45,14:25,CC · Sec 41,30
+VBFF-02,A Block,1,Classroom,70,Whiteboard|Projector,Wednesday,12:40,13:30,PCT · Sec 27,60
+VBFF-02,A Block,1,Classroom,70,Whiteboard|Projector,Wednesday,13:30,14:20,MS · Sec 27,60
+VBFF-04,A Block,1,Classroom,70,Whiteboard|Projector,Monday,12:40,13:30,PCT · Sec 32,60
+VBFF-04,A Block,1,Classroom,70,Whiteboard|Projector,Monday,13:30,14:20,LA · Sec 32,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,OC · Sec 50,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Monday,09:05,09:55,PC · Sec 50,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Monday,12:40,14:20,DIY · Sec 44,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Monday,14:20,16:00,DIY · Sec 50,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,IKS · Sec 47,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,PC · Sec 47,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Thursday,08:15,09:55,IKS · Sec 48,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,DTEO · Sec 48,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Thursday,12:40,13:30,EC · Sec 48,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Thursday,13:30,14:20,EM · Sec 48,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Tuesday,08:15,09:55,DIY · Sec 45,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Tuesday,10:10,11:00,IKS · Sec 45,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Tuesday,11:00,11:50,PC · Sec 45,60
+VBFF-05,A Block,1,Classroom,70,Whiteboard|Projector,Tuesday,12:40,13:30,DTEO · Sec 50,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Friday,08:15,09:55,AAIT · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Friday,10:05,10:55,PIC · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Friday,10:55,11:45,MS · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,CC · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Monday,09:05,09:55,PIC · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Monday,12:45,13:35,LA · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Monday,13:35,14:25,MS · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Thursday,10:05,10:55,IKS · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Thursday,12:45,13:35,CC · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,10:05,10:55,CC · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,10:55,11:45,MS · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,12:45,13:35,TEC · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,13:35,14:25,LA · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Wednesday,10:05,10:55,MS · Sec 41,60
+VBFFTF-02,A Block,3,Classroom,70,Whiteboard|Projector,Wednesday,10:55,11:45,TEC · Sec 41,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Friday,11:55,13:35,AAIT · Sec Photo-1,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Friday,13:30,14:20,LA · Sec 30,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Friday,14:20,15:10,MS · Sec 30,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Friday,15:10,16:00,TEC · Sec 30,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Wednesday,08:15,09:55,TEC · Sec Photo-1,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Wednesday,11:55,13:35,PIC · Sec Photo-1,60
+VBFFTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Wednesday,14:25,16:05,AAIT · Sec Photo-1,60
+VBSF-01,A Block,2,Classroom,70,Whiteboard|Projector,Thursday,10:10,11:00,EC · Sec 27,60
+VBSF-01,A Block,2,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,LA · Sec 27,60
+VBSF-02,A Block,2,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,IKS · Sec 50,60
+VBSF-02,A Block,2,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,OC · Sec 50,60
+VBSF-03,A Block,2,Classroom,70,Whiteboard|Projector,Tuesday,08:15,09:55,LA · Sec 41,60
+VBSF-03,A Block,2,Classroom,70,Whiteboard|Projector,Tuesday,14:25,15:15,Counselling · Sec 41,60
+VBSF-05,A Block,2,Classroom,70,Whiteboard|Projector,Saturday,12:40,13:30,EC · Sec 47,60
+VBSF-05,A Block,2,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,DTEO · Sec 47,60
+VBTF-01,A Block,3,Classroom,70,Whiteboard|Projector,Saturday,09:05,09:55,DTEO · Sec 50,60
+VBTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Thursday,12:40,13:30,IKS · Sec 26,60
+VBTF-03,A Block,3,Classroom,70,Whiteboard|Projector,Thursday,13:30,14:20,LA · Sec 26,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Friday,08:15,09:05,CC · Sec Photo-1,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Friday,09:05,09:55,LA · Sec Photo-1,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Monday,11:55,12:45,CC · Sec Photo-1,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Monday,12:45,13:35,MS · Sec Photo-1,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,08:15,09:55,LA · Sec Photo-1,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,11:55,12:45,CC · Sec Photo-1,60
+VBTF-04,A Block,3,Classroom,70,Whiteboard|Projector,Tuesday,12:45,13:35,IKS · Sec Photo-1,60
+VBTF-05,A Block,3,Laboratory,40,Lab Benches|Fume Hood,Monday,14:20,16:00,PC LAB · Sec 48,30
+VBTF-05,A Block,3,Laboratory,40,Lab Benches|Fume Hood,Wednesday,14:20,16:00,PC LAB · Sec 48,30
+VBTF-06,A Block,3,Classroom,70,Whiteboard|Projector,Wednesday,10:10,11:00,LA · Sec 28,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,TEC · Sec 49,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Monday,09:05,09:55,EM · Sec 49,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Monday,11:00,11:50,IKS · Sec 30,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,PCT · Sec 31,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,IKS · Sec 31,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,MS · Sec 34,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,14:20,15:10,IKS · Sec 34,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,15:10,16:00,TEC · Sec 34,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Thursday,10:10,11:00,PCT · Sec 31,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,TEC · Sec 31,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,10:10,11:00,LA · Sec 28,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,10:10,11:00,LA · Sec 32,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,11:00,11:50,PCT · Sec 28,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,14:20,15:10,TEC · Sec 49,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,EM · Sec 49,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Wednesday,10:10,11:00,LA · Sec 31,60
+VFF-02,U Block,1,Classroom,70,Whiteboard|Projector,Wednesday,11:00,11:50,EC · Sec 31,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Friday,11:00,11:50,IKS · Sec 30,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Friday,12:40,13:30,EC · Sec 31,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Friday,13:30,14:20,MS · Sec 31,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,PC · Sec 44,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Monday,10:10,11:00,LA · Sec 44,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Monday,11:00,11:50,IKS · Sec 44,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Monday,14:20,15:10,LA · Sec 30,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Monday,15:10,16:00,MS · Sec 30,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,12:40,13:30,LA · Sec 31,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,TEC · Sec 31,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,10:10,11:00,LA · Sec 30,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Tuesday,11:00,11:50,EC · Sec 30,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Wednesday,10:10,11:00,PC · Sec 44,60
+VFF-03,U Block,1,Classroom,70,Whiteboard|Projector,Wednesday,11:00,11:50,IKS · Sec 44,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Friday,08:15,09:05,TEC · Sec 28,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Friday,09:05,09:55,MS · Sec 28,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Friday,10:10,11:50,Agentic AI Tools · Sec 48,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Friday,13:30,14:20,EM · Sec 50,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Friday,15:10,16:00,LA · Sec 44,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,IKS · Sec 28,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,LA · Sec 28,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Saturday,12:40,14:20,Agentic AI Tools · Sec 48,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Thursday,13:30,14:20,LA · Sec 28,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Tuesday,08:15,09:55,EM · Sec 50,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Tuesday,12:40,13:30,LA · Sec 42,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Tuesday,13:30,14:20,EC · Sec 42,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Wednesday,08:15,09:05,EM · Sec 50,60
+VPSF-01,P Block,2,Classroom,70,Whiteboard|Projector,Wednesday,09:05,09:55,TEC · Sec 50,60
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Friday,08:15,09:55,Agentic AI Tools · Sec 39,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Friday,10:10,11:50,Agentic AI Tools · Sec 42,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Monday,08:15,09:55,PCT LAB · Sec 40,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Monday,10:10,11:50,PCT LAB · Sec 39,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Monday,12:40,13:30,LA · Sec 46,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Monday,13:30,14:20,IKS · Sec 46,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Monday,14:20,15:10,TEC · Sec 47,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Monday,15:10,16:00,EM · Sec 47,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,Agentic AI Tools · Sec 43,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,AAIT · Sec 41,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,10:05,10:55,LA · Sec 41,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,10:10,11:50,DTEO · Sec 49,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,12:40,14:20,Agentic AI Tools · Sec 40,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,12:45,14:25,PIC · Sec 41,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Saturday,14:20,16:00,PCT LAB · Sec 40,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,PC LAB · Sec 43,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,PIC · Sec 41,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Thursday,10:10,11:50,Agentic AI Tools · Sec 43,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Thursday,12:40,14:20,PCT LAB · Sec 39,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Thursday,14:20,15:10,PCT · Sec 30,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Thursday,15:10,16:00,EC · Sec 30,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Tuesday,08:15,09:55,PC LAB · Sec 42,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Tuesday,10:10,11:00,TEC · Sec 50,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,Agentic AI Tools · Sec 39,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,Agentic AI Tools · Sec 42,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Wednesday,08:15,09:55,Agentic AI Tools · Sec 40,30
+VPSF-02,P Block,2,Laboratory,40,Computers|Projector,Wednesday,10:10,11:00,IKS · Sec 50,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Friday,08:15,09:55,TEC LAB · Sec 26,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Friday,10:10,11:50,TEC LAB · Sec 33,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Friday,12:45,14:25,TEC · Sec 41,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Friday,14:25,16:05,PDAP · Sec 41,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Monday,08:15,09:55,TEC LAB · Sec 35,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Monday,10:10,11:50,TEC LAB · Sec 38,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Monday,12:40,14:20,TEC LAB · Sec 42,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,TEC LAB · Sec 48,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Saturday,10:10,11:50,TEC LAB · Sec 29,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Saturday,12:40,14:20,TEC LAB · Sec 50,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Saturday,14:20,16:00,TEC LAB · Sec 49,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,TEC LAB · Sec 37,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Thursday,10:10,11:50,TEC LAB · Sec 45,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Thursday,12:40,14:20,TEC LAB · Sec 46,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,TEC LAB · Sec 31,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Tuesday,08:15,09:55,DIY · Sec 46,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,TEC LAB · Sec 27,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,TEC LAB · Sec 28,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,TEC LAB · Sec 30,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Wednesday,08:15,09:55,TEC LAB · Sec 41,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Wednesday,12:40,14:20,TEC LAB · Sec 34,30
+VPSF-05,P Block,2,Laboratory,40,Computers|Projector,Wednesday,14:20,16:00,TEC LAB · Sec 47,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Friday,08:15,09:55,PC LAB · Sec 50,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Friday,10:10,11:50,Agentic AI Tools · Sec 44,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Friday,12:40,14:20,PC LAB · Sec 44,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Friday,14:20,16:00,Agentic AI Tools · Sec 38,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Monday,08:15,09:55,PC LAB · Sec 45,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Monday,10:10,11:50,Agentic AI Tools · Sec 50,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Monday,14:20,16:00,Agentic AI Tools · Sec 38,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,Agentic AI Tools · Sec 46,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,PIC · Sec Photo-1,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Saturday,12:40,14:20,Agentic AI Tools · Sec 45,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Saturday,14:20,16:00,PCT LAB · Sec 38,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,PC LAB · Sec 50,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Thursday,10:10,11:50,PC LAB · Sec 46,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Thursday,12:40,14:20,Agentic AI Tools · Sec 50,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,Agentic AI Tools · Sec 44,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Tuesday,08:15,09:55,PC LAB · Sec 44,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,Agentic AI Tools · Sec 46,30
+VPSF-07,P Block,2,Laboratory,40,Computers|Projector,Wednesday,08:15,09:55,PCT LAB · Sec 38,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Friday,08:15,09:55,Agentic AI Tools · Sec 35,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Friday,10:10,11:50,PCT LAB · Sec 29,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Friday,12:40,14:20,Agentic AI Tools · Sec 27,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Friday,14:20,16:00,PCT LAB · Sec 41,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Monday,08:15,09:55,Agentic AI Tools · Sec 41,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Monday,10:10,11:50,PCT LAB · Sec 49,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Monday,12:40,14:20,PCT LAB · Sec 27,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Monday,14:20,16:00,PCT LAB · Sec 31,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,Agentic AI Tools · Sec 29,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Saturday,10:10,11:50,Agentic AI Tools · Sec 35,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Saturday,12:40,14:20,Agentic AI Tools · Sec 49,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Saturday,14:20,16:00,PCT LAB · Sec 35,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,Agentic AI Tools · Sec 31,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Thursday,10:10,11:50,Agentic AI Tools · Sec 49,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Thursday,12:40,14:20,PCT LAB · Sec 27,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,PCT LAB · Sec 41,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Tuesday,08:15,09:55,PCT LAB · Sec 35,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,Agentic AI Tools · Sec 41,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,Agentic AI Tools · Sec 27,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,PCT LAB · Sec 29,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Wednesday,08:15,09:55,Agentic AI Tools · Sec 31,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Wednesday,10:10,11:50,Agentic AI Tools · Sec 29,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Wednesday,12:40,14:20,PCT LAB · Sec 49,30
+VPTF-01,P Block,3,Laboratory,40,Computers|Projector,Wednesday,14:20,16:00,PCT LAB · Sec 31,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Friday,08:15,09:55,PC LAB · Sec 47,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Friday,10:10,11:50,PCT LAB · Sec 26,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Friday,12:40,14:20,Agentic AI Tools · Sec 32,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Friday,14:20,16:00,PCT LAB · Sec 33,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Monday,08:15,09:55,PCT LAB · Sec 33,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Monday,08:15,09:55,PDAP · Sec Photo-1,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Monday,10:10,11:50,Agentic AI Tools · Sec 32,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Monday,12:40,14:20,Agentic AI Tools · Sec 34,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Monday,14:20,16:00,Agentic AI Tools · Sec 33,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,Agentic AI Tools · Sec 34,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Saturday,10:10,11:50,PCT LAB · Sec 34,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Saturday,12:40,14:20,PCT LAB · Sec 32,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Saturday,14:20,16:00,PCT LAB · Sec 30,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,PCT LAB · Sec 26,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Thursday,10:10,11:50,Agentic AI Tools · Sec 33,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Thursday,12:40,14:20,Agentic AI Tools · Sec 30,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,PCT LAB · Sec 32,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,PCT LAB · Sec 34,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,PC LAB · Sec 47,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,Agentic AI Tools · Sec 26,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Wednesday,08:15,09:55,Agentic AI Tools · Sec 47,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Wednesday,10:10,11:50,PCT LAB · Sec 30,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Wednesday,12:40,14:20,Agentic AI Tools · Sec 30,30
+VPTF-03,P Block,3,Laboratory,40,Computers|Projector,Wednesday,14:20,16:00,Agentic AI Tools · Sec 26,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Friday,08:15,09:55,TEC LAB · Sec 36,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Friday,10:10,11:50,PCT LAB · Sec 36,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Friday,12:40,14:20,PCT LAB · Sec 37,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Friday,14:20,16:00,Agentic AI Tools · Sec 36,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Monday,10:10,11:50,PCT LAB · Sec 28,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Saturday,08:15,09:55,TEC LAB · Sec 39,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Saturday,14:20,16:00,Agentic AI Tools · Sec 37,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Thursday,08:15,09:55,PCT LAB · Sec 36,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Thursday,10:10,11:50,PCT LAB · Sec 28,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Thursday,12:40,14:20,Agentic AI Tools · Sec 37,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,Agentic AI Tools · Sec 28,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Tuesday,08:15,09:55,Agentic AI Tools · Sec 28,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,TEC LAB · Sec 43,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,TEC LAB · Sec 44,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,Agentic AI Tools · Sec 36,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Wednesday,08:15,09:55,PCT LAB · Sec 37,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Wednesday,12:40,14:20,TEC LAB · Sec 40,30
+VPTF-04,P Block,3,Laboratory,40,Computers|Projector,Wednesday,14:20,16:00,TEC LAB · Sec 32,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Friday,08:15,09:55,EC LAB · Sec 46,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Friday,12:40,14:20,EC LAB · Sec 34,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Friday,14:20,16:00,EC LAB · Sec 29,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Monday,08:15,09:55,EC LAB · Sec 43,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Monday,10:10,11:50,EC LAB · Sec 47,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Saturday,10:10,11:50,EC LAB · Sec 30,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Thursday,11:55,13:35,CC · Sec Photo-1,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,EC LAB · Sec 36,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,OC LAB · Sec 49,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,EC LAB · Sec 37,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,OC LAB · Sec 50,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Wednesday,10:10,11:50,EC LAB · Sec 27,30
+VPTF-05,P Block,3,Laboratory,40,Computers|Projector,Wednesday,12:40,14:20,OC LAB · Sec 48,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Friday,08:15,09:55,EC LAB · Sec 46,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Friday,12:40,14:20,EC LAB · Sec 34,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Friday,14:20,16:00,EC LAB · Sec 29,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Monday,08:15,09:55,EC LAB · Sec 43,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Monday,10:10,11:50,EC LAB · Sec 47,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Saturday,10:10,11:50,EC LAB · Sec 30,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Thursday,14:20,16:00,EC LAB · Sec 36,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Tuesday,10:10,11:50,OC LAB · Sec 49,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Tuesday,12:40,14:20,EC LAB · Sec 37,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Tuesday,14:20,16:00,OC LAB · Sec 50,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Wednesday,10:10,11:50,EC LAB · Sec 27,30
+VPTF-06,P Block,3,Laboratory,40,Computers|Projector,Wednesday,12:40,14:20,OC LAB · Sec 48,30
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Friday,09:05,09:55,PCT · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Friday,11:00,11:50,IKS · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Friday,12:40,13:30,MS · Sec 29,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Friday,13:30,14:20,EM · Sec 47,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Friday,14:20,15:10,EC · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Friday,15:10,16:00,LA · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,TEC · Sec 46,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Monday,10:10,11:00,LA · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Monday,11:00,11:50,IKS · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Monday,13:30,14:20,MS · Sec 31,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Monday,14:20,15:10,MS · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Monday,15:10,16:00,TEC · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,08:15,09:05,LA · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,TEC · Sec 27,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,12:40,13:30,LA · Sec 29,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,MS · Sec 29,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,12:40,13:30,DTEO · Sec 47,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,08:15,09:05,EM · Sec 47,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,09:05,09:55,TEC · Sec 47,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,08:15,09:05,PCT · Sec 30,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,09:05,09:55,MS · Sec 30,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,10:10,11:00,LA · Sec 26,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,11:00,11:50,TEC · Sec 26,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,14:20,15:10,EM · Sec 49,60
+VPTF-09,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,15:10,16:00,OC · Sec 49,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Friday,08:15,09:05,IKS · Sec 42,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Friday,09:05,09:55,LA · Sec 42,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Friday,10:10,11:00,LA · Sec 35,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Friday,11:00,11:50,TEC · Sec 35,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Friday,12:40,13:30,MS · Sec 26,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Friday,14:20,15:10,LA · Sec 26,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,LA · Sec 42,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Monday,10:10,11:00,PCT · Sec 26,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Monday,14:20,16:00,DIY · Sec 42,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,08:15,09:05,IKS · Sec 42,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,09:05,09:55,DTEO · Sec 42,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,12:40,13:30,TEC · Sec 35,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,LA · Sec 35,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,08:15,09:05,LA · Sec 45,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,09:05,09:55,PC · Sec 45,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,10:10,11:00,LA · Sec 29,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,EC · Sec 29,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,13:30,14:20,PCT · Sec 29,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,14:20,16:00,IKS · Sec 29,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,09:05,09:55,PC · Sec 49,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,09:05,09:55,MS · Sec 26,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,13:30,14:20,MS · Sec 31,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,14:20,15:10,LA · Sec 44,60
+VPTF-11,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,15:10,16:00,TEC · Sec 44,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Friday,08:15,09:05,EC · Sec 48,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Friday,09:05,09:55,EM · Sec 48,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Monday,08:15,09:05,PC · Sec 48,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Monday,09:05,09:55,DTEO · Sec 48,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Monday,12:40,13:30,EC · Sec 28,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Monday,13:30,14:20,MS · Sec 28,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Monday,14:20,15:10,LA · Sec 28,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Monday,15:10,16:00,TEC · Sec 28,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,08:15,09:55,IKS · Sec 49,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,10:10,11:00,LA · Sec 42,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,11:00,11:50,EC · Sec 42,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,12:40,13:30,MS · Sec 30,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,13:30,14:20,LA · Sec 30,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Saturday,14:20,15:10,LA · Sec 45,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,08:15,09:05,OC · Sec 49,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,09:05,09:55,PC · Sec 49,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,11:00,11:50,PCT · Sec 40,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,12:40,13:30,MS · Sec 31,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,13:30,14:20,LA · Sec 31,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Thursday,15:10,16:00,MS · Sec 27,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,09:05,09:55,LA · Sec 33,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,10:10,11:00,IKS · Sec 26,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,11:00,11:50,EC · Sec 26,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,14:20,15:10,LA · Sec 27,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Tuesday,15:10,16:00,MS · Sec 27,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,08:15,09:05,LA · Sec 46,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,09:05,09:55,PC · Sec 46,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,12:40,13:30,EM · Sec 47,60
+VPTF-12,P Block,3,Classroom,70,Whiteboard|Projector,Wednesday,13:30,14:20,IKS · Sec 47,60`;
+function sample(){return parseCSV(DATA)}
+
+let rows=sample();
+
+/* ---------- csv ---------- */
+function toCSV(){const h='room,building,floor,type,capacity,facilities,day,start,end,class,enrolled';
+ return h+'\n'+rows.map(r=>[r.room,r.building,r.floor,r.type,r.capacity,r.facilities,r.day,hhmm(r.start),hhmm(r.end),r.cls,r.enrolled].map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n')}
+function splitLine(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o.map(s=>s.trim())}
+function parseCSV(text){
+ const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());
+ if(lines.length<2)throw new Error('The file has no data rows.');
+ const head=splitLine(lines[0]).map(h=>h.toLowerCase());
+ const need=['room','building','floor','type','capacity','day','start','end','class'];
+ const miss=need.filter(n=>!head.includes(n));
+ if(miss.length)throw new Error('Missing column(s): '+miss.join(', ')+'.');
+ const ix=n=>head.indexOf(n),out=[];
+ for(let i=1;i<lines.length;i++){const c=splitLine(lines[i]);
+  const day=DAYS.find(d=>d.toLowerCase().startsWith((c[ix('day')]||'').toLowerCase().slice(0,3))&&c[ix('day')]);
+  const s=toMin(c[ix('start')]),e=toMin(c[ix('end')]),cap=+c[ix('capacity')];
+  if(!c[ix('room')]||!day||isNaN(s)||isNaN(e)||e<=s||!cap)throw new Error('Row '+(i+1)+' is invalid. Check room, day, HH:MM times and capacity.');
+  out.push({room:c[ix('room')].toUpperCase(),building:c[ix('building')],floor:+c[ix('floor')]||0,type:c[ix('type')]||'Classroom',capacity:cap,facilities:c[ix('facilities')]||'',day,start:s,end:e,cls:c[ix('class')],enrolled:Math.min(+c[ix('enrolled')]||0,cap)})}
+ return out}
+
+/* ---------- availability engine ---------- */
+const SH=['Projector','Sound System','AC','Stage'];
+const EXTRA=[
+ {room:'SPOORTHY SEMINAR HALL (GROUND)',building:'A Block',floor:0,type:'Seminar Hall',capacity:180,facilities:SH},
+ {room:'SPOORTHY SEMINAR HALL (4TH FLOOR)',building:'A Block',floor:4,type:'Seminar Hall',capacity:190,facilities:SH},
+ {room:'SAMSKRUTHI SEMINAR HALL',building:'A Block',floor:5,type:'Seminar Hall',capacity:160,facilities:SH},
+ {room:'SAREGAMA SEMINAR HALL',building:'N Block',floor:2,type:'Seminar Hall',capacity:170,facilities:SH},
+ {room:'SANGAMAM SEMINAR HALL',building:'N Block',floor:1,type:'Seminar Hall',capacity:175,facilities:SH}];
+function rooms(){const m=new Map();
+ rows.forEach(r=>{if(!m.has(r.room))m.set(r.room,{room:r.room,building:r.building,floor:r.floor,type:r.type,capacity:r.capacity,facilities:r.facilities?r.facilities.split('|'):[]})});
+ EXTRA.forEach(x=>{if(!m.has(x.room))m.set(x.room,x)});
+ return[...m.values()].sort((a,b)=>a.room.localeCompare(b.room,undefined,{numeric:true}))}
+function slots(room,day){return rows.filter(r=>r.room===room&&r.day===day).sort((a,b)=>a.start-b.start)}
+function status(r,day,t){
+ const sl=slots(r.room,day),cur=sl.find(s=>t>=s.start&&t<s.end);
+ if(cur){let end=cur.end;for(const s of sl)if(s.start<=end&&s.end>end)end=s.end;
+  const next=sl.find(s=>s.start>=end);
+  return{free:false,cur,freeAt:end,next,avail:Math.max(0,r.capacity-cur.enrolled),until:end-t,freeFor:next?next.start-end:Math.max(0,CLOSE-end)}}
+ const next=sl.find(s=>s.start>t);
+ return{free:true,next,avail:r.capacity,freeFor:next?next.start-t:Math.max(0,CLOSE-t)}}
+
+/* ---------- state ---------- */
+let day=DAYS[0],t=OPEN,tab='find';
+function init(){
+ const now=new Date(),di=now.getDay()-1;day=DAYS[di>=0&&di<6?di:0];
+ ['#day','#aDay','#mDay'].forEach(s=>{$(s).innerHTML=(s==='#aDay'?'<option value="">All days</option>':'')+DAYS.map(d=>`<option>${d}</option>`).join('')});
+ $('#day').value=day;$('#mDay').value=day;useNow();
+ refreshFilters();render();tick();setInterval(tick,1000)}
+function useNow(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),di=n.getDay()-1;
+ day=DAYS[di>=0&&di<6?di:0];$('#day').value=day;
+ t=Math.min(CLOSE,Math.max(OPEN,Math.round(m/5)*5));$('#slider').value=t;
+ $('#simLabel').textContent=(m<OPEN||m>CLOSE||di<0||di>5)?'(campus is closed now, showing the nearest open time)':'(live time)'}
+function tick(){const n=new Date();$('#date').textContent=n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#live').textContent=n.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function refreshFilters(){
+ const rs=rooms(),u=(a)=>[...new Set(a)];
+ const set=(id,label,vals)=>{const cur=$(id).value;$(id).innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option value="${esc(v)}">${v===0?'Ground floor':esc(v)}</option>`).join('');if(vals.map(String).includes(cur))$(id).value=cur};
+ set('#fB','All blocks',u(rs.map(r=>r.building)).sort());
+ set('#fF','All floors',u([0,1,2,3,4,5,6,...rs.map(r=>r.floor)]).sort((a,b)=>a-b));
+ set('#fT','All types',u(rs.map(r=>r.type)).sort());
+ $('#roomList').innerHTML=rs.map(r=>`<option value="${esc(r.room)}">`).join('');
+ const cur=$('#aRoom').value;$('#aRoom').innerHTML='<option value="">All rooms</option>'+rs.map(r=>`<option>${esc(r.room)}</option>`).join('');$('#aRoom').value=cur}
+
+/* ---------- render ---------- */
+function render(){
+ $('#simTime').textContent=fmt(t);
+ const all=rooms().map(r=>({r,s:status(r,day,t)}));
+ const nFree=all.filter(x=>x.s.free).length;
+ $('#sTotal').textContent=all.length;$('#sFree').textContent=nFree;$('#sOcc').textContent=all.length-nFree;
+ const q=$('#q').value.trim().toLowerCase(),b=$('#fB').value,f=$('#fF').value,ty=$('#fT').value,ms=+$('#fS').value||0,st=$('#fSt').value;
+ let list=all.filter(({r,s})=>(!q||r.room.toLowerCase().includes(q))&&(!b||r.building===b)&&(!f||String(r.floor)===f)&&(!ty||r.type===ty)&&s.avail>=ms&&(st==='all'||(st==='free')===s.free));
+ list.sort((a,b)=>(b.s.free-a.s.free)||(b.s.freeFor-a.s.freeFor));
+ $('#count').textContent=`${list.length} of ${all.length} rooms shown · ${day}, ${fmt(t)}`;
+ $('#grid').innerHTML=list.map(({r,s})=>card(r,s)).join('');
+ const e=!list.length;$('#empty').classList.toggle('hide',!e);
+ if(e)$('#emptyMsg').textContent=nFree===0?'Every room is occupied at this time. Try a later time on the slider.':q&&st!=='all'?'No room matches that search with the current filters. Try showing all rooms.':'Nothing matches these filters. Lower the minimum seats or pick another block.'}
+function card(r,s){
+ const pct=Math.round(s.avail/r.capacity*100);
+ const when=s.free?`<b>Free for ${dur(s.freeFor)}</b>${s.next?'':' (until close)'}<small>${s.next?`Next class: ${esc(s.next.cls)} at ${fmt(s.next.start)}, in ${dur(s.next.start-t)}`:'No more classes today'}</small>`
+  :`<b>Free again at ${fmt(s.freeAt)}</b> (in ${dur(s.until)})<small>Now: ${esc(s.cur.cls)}${s.next?` · Next: ${esc(s.next.cls)} at ${fmt(s.next.start)}`:' · No later class'}</small>`;
+ return`<button class="card ${s.free?'':'occ'}" data-room="${esc(r.room)}"><h3>${esc(r.room)}<span class="pill">${s.free?'FREE NOW':'OCCUPIED'}</span></h3>
+ <div class="loc">${esc(r.building)} · ${r.floor===0?'Ground floor':'Floor '+r.floor} · ${esc(r.type)}</div>
+ <div class="seats"><span>Available seats</span><b>${s.avail} / ${r.capacity}</b></div><div class="bar"><i style="width:${pct}%"></i></div>
+ <div class="chips">${r.facilities.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div><div class="when">${when}</div></button>`}
+function openRoom(code){
+ const r=rooms().find(x=>x.room===code);if(!r)return;const s=status(r,day,t),sl=slots(code,day),p=m=>((m-OPEN)/(CLOSE-OPEN)*100)+'%';
+ $('#dlgBody').innerHTML=`<button class="btn alt sm x" id="close">Close</button><h2>Room ${esc(r.room)} <span class="pill" style="font-size:.7rem;${s.free?'':'background:var(--occsoft);color:var(--occ)'}">${s.free?'FREE NOW':'OCCUPIED'}</span></h2>
+ <div class="loc">${esc(r.building)} · ${r.floor===0?'Ground floor':'Floor '+r.floor} · ${esc(r.type)} · Capacity ${r.capacity}</div>
+ <p style="margin:6px 0">${s.free?`Free for the next <b>${dur(s.freeFor)}</b>.`:`Occupied by <b>${esc(s.cur.cls)}</b> until <b>${fmt(s.freeAt)}</b>. Free for ${dur(s.freeFor)} after that.`} <b>${s.avail}</b> seats available.</p>
+ <div class="chips">${r.facilities.map(x=>`<span class="chip">${esc(x)}</span>`).join('')||'<span class="hint">No listed facilities</span>'}</div>
+ <h3 style="margin:14px 0 0;font-size:1rem">${day} schedule</h3>
+ <div class="tl">${sl.map(x=>`<i style="left:${p(x.start)};width:calc(${p(x.end)} - ${p(x.start)})" title="${esc(x.cls)}"></i>`).join('')}<u style="left:${p(t)}"></u></div>
+ <div class="ticks" style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)"><span>8:15 AM</span><span>12 PM</span><span>4 PM</span></div>
+ <ul class="sched">${sl.length?sl.map(x=>`<li class="${t>=x.start&&t<x.end?'now':''}"><span>${fmt(x.start)} – ${fmt(x.end)}</span><span>${esc(x.cls)} (${x.enrolled})</span></li>`).join(''):'<li>No classes scheduled. Free all day.</li>'}</ul>`;
+ $('#dlg').showModal();$('#close').onclick=()=>$('#dlg').close()}
+
+/* ---------- admin ---------- */
+let editRef=null;
+function say(t,err){const m=$('#adminMsg');m.textContent=t;m.className='msg'+(err?' err':'');}
+function adminRender(){
+ const rm=$('#aRoom').value,d=$('#aDay').value;
+ const list=rows.map((r,i)=>({r,i})).filter(({r})=>(!rm||r.room===rm)&&(!d||r.day===d)).sort((a,b)=>a.r.room.localeCompare(b.r.room,undefined,{numeric:true})||DAYS.indexOf(a.r.day)-DAYS.indexOf(b.r.day)||a.r.start-b.r.start);
+ $('#aCount').textContent=`${list.length} of ${rows.length} schedule entries`+(list.length>150?' (showing first 150)':'');
+ $('#tbody').innerHTML=list.slice(0,150).map(({r,i})=>`<tr><td><b>${esc(r.room)}</b></td><td>${r.day}</td><td>${hhmm(r.start)}–${hhmm(r.end)}</td><td>${esc(r.cls)}</td><td>${r.enrolled}/${r.capacity}</td><td><button class="btn alt sm" data-edit="${i}">Edit</button> <button class="btn danger sm" data-del="${i}">Remove</button></td></tr>`).join('')||'<tr><td colspan="6">No schedules for this selection. Add one below.</td></tr>'}
+function afterChange(){refreshFilters();adminRender();render()}
+function fillMeta(){const r=rooms().find(x=>x.room===$('#mRoom').value.trim().toUpperCase());if(r){$('#mBld').value=r.building;$('#mFloor').value=r.floor;$('#mType').value=r.type;$('#mCap').value=r.capacity;$('#mFac').value=r.facilities.join('|')}}
+function saveForm(){
+ const o={room:$('#mRoom').value.trim().toUpperCase(),building:$('#mBld').value.trim(),floor:+$('#mFloor').value,type:$('#mType').value,capacity:+$('#mCap').value,facilities:$('#mFac').value.trim(),day:$('#mDay').value,start:toMin($('#mS').value),end:toMin($('#mE').value),cls:$('#mCls').value.trim(),enrolled:Math.min(+$('#mEnr').value||0,+$('#mCap').value)};
+ if(!o.room||!o.building||!o.cls)return say('Room, building and class name are required.',1);
+ if(isNaN(o.start)||isNaN(o.end)||o.end<=o.start)return say('Enter start and end as HH:MM, with the end after the start.',1);
+ if(o.start<OPEN||o.end>CLOSE)return say('Classes must fall between 08:15 and 16:05.',1);
+ if(!o.capacity)return say('Capacity must be at least 1.',1);
+ if(!(o.floor>=0&&o.floor<=6))return say('Floor must be between 0 (ground) and 6.',1);
+ const clash=rows.find((r,i)=>i!==editRef&&r.room===o.room&&r.day===o.day&&o.start<r.end&&o.end>r.start);
+ if(clash)return say(`Clashes with ${clash.cls} (${hhmm(clash.start)}–${hhmm(clash.end)}) in ${o.room}.`,1);
+ rows.forEach(r=>{if(r.room===o.room){r.building=o.building;r.floor=o.floor;r.type=o.type;r.capacity=o.capacity;r.facilities=o.facilities}});
+ if(editRef!==null){rows[editRef]=o;say('Changes saved.')}else{rows.push(o);say(`Schedule added to ${o.room}.`)}
+ cancelEdit();afterChange()}
+function cancelEdit(){editRef=null;$('#save').textContent='Add schedule';$('#formTitle').textContent='Add a schedule';$('#cancel').classList.add('hide');['#mS','#mE','#mCls'].forEach(s=>$(s).value='')}
+
+/* ---------- events ---------- */
+document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('nav [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$('#find').classList.toggle('hide',tab!=='find');$('#admin').classList.toggle('hide',tab!=='admin');if(tab==='admin')adminRender();else render()});
+$('#slider').oninput=e=>{t=+e.target.value;$('#simLabel').textContent='(simulated)';render()};
+$('#day').onchange=e=>{day=e.target.value;$('#simLabel').textContent='(simulated)';render()};
+$('#nowBtn').onclick=()=>{useNow();render()};
+['#q','#fB','#fF','#fT','#fS','#fSt'].forEach(s=>{$(s).oninput=render;$(s).onchange=render});
+$('#reset').onclick=()=>{$('#q').value='';$('#fB').value='';$('#fF').value='';$('#fT').value='';$('#fS').value=0;$('#fSt').value='all';render()};
+$('#grid').onclick=e=>{const c=e.target.closest('[data-room]');if(c)openRoom(c.dataset.room)};
+$('#theme').onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).colorScheme==='dark';d.dataset.theme=dark?'light':'dark';$('#theme').textContent=dark?'Dark mode':'Light mode'};
+$('#unlock').onclick=()=>{if($('#pin').value.trim()==='1234'){$('#gate').classList.add('hide');$('#manage').classList.remove('hide');adminRender()}else $('#gateErr').classList.remove('hide')};
+$('#pin').onkeydown=e=>{if(e.key==='Enter')$('#unlock').click()};
+$('#aRoom').onchange=adminRender;$('#aDay').onchange=adminRender;
+$('#mRoom').onchange=fillMeta;$('#save').onclick=saveForm;$('#cancel').onclick=cancelEdit;
+$('#tbody').onclick=e=>{const d=e.target.dataset;
+ if(d.del!==undefined){const r=rows[+d.del];rows.splice(+d.del,1);say(`Removed ${r.cls} from ${r.room} on ${r.day}.`);if(editRef!==null)cancelEdit();afterChange()}
+ if(d.edit!==undefined){const r=rows[+d.edit];editRef=+d.edit;$('#mRoom').value=r.room;$('#mBld').value=r.building;$('#mFloor').value=r.floor;$('#mType').value=r.type;$('#mCap').value=r.capacity;$('#mFac').value=r.facilities;$('#mDay').value=r.day;$('#mS').value=hhmm(r.start);$('#mE').value=hhmm(r.end);$('#mCls').value=r.cls;$('#mEnr').value=r.enrolled;$('#save').textContent='Save changes';$('#formTitle').textContent='Edit schedule for '+r.room;$('#cancel').classList.remove('hide');$('#form').scrollIntoView({behavior:'smooth',block:'center'})}};
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{const parsed=parseCSV(await f.text());rows=parsed;cancelEdit();afterChange();say(`Imported ${parsed.length} schedule entries for ${rooms().length} rooms. The dashboard is updated.`)}
+ catch(err){say('Import failed. '+err.message+' The existing timetable is unchanged.',1)}e.target.value=''};
+$('#dl').onclick=()=>{const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(toCSV());a.download='timetable.csv';a.click()};
+$('#resetData').onclick=()=>{rows=sample();cancelEdit();afterChange();say('Sample timetable restored.')};
+init();
+</script>
+</body>
+</html>
